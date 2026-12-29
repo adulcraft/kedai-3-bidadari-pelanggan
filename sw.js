@@ -1,4 +1,4 @@
-const CACHE_NAME = 'k3b-pelanggan-v18';
+const CACHE_NAME = 'k3b-pelanggan-v19';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));

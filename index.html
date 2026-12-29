@@ -1858,8 +1858,8 @@ document.querySelectorAll('img[data-asset]').forEach(img => {
       return true;
     }
 
-    function pushSystemNotif(title, body) {
-      playNotifChime();
+    function pushSystemNotif(title, body, skipChime) {
+      if (!skipChime) playNotifChime();
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
         try {
           const LN = window.Capacitor.Plugins.LocalNotifications;
@@ -2050,12 +2050,13 @@ document.querySelectorAll('img[data-asset]').forEach(img => {
                 pelLastStatuses[h.code] = newKey;
                 const itemsList = Array.isArray(remote.itemList) ? remote.itemList : String(h.summary || '').split(/,\s*/).filter(Boolean);
                 const hasEmpty = Object.values(remote.itemStatuses || {}).some(v => v === 'kosong');
-                if (typeof window.startPelHeartbeatAlarm === 'function' && (['Dikonfirmasi','Diproses','Selesai'].includes(remote.status) || hasEmpty)) {
+                const useVoiceAlarm = typeof window.startPelHeartbeatAlarm === 'function' && (['Dikonfirmasi','Diproses','Selesai'].includes(remote.status) || hasEmpty);
+                if (useVoiceAlarm) {
                   window.startPelHeartbeatAlarm(h.code, hasEmpty && remote.status === 'Menunggu Konfirmasi' ? 'Ada Menu Kosong' : remote.status, itemsList, remote.itemStatuses || {});
                 } else {
                   showPelFloatingNotif(`Status Pesanan ${h.code}`, `Pesanan Anda sekarang: ${remote.status}`);
                 }
-                pushSystemNotif(`Status Pesanan ${h.code}`, `Pesanan Anda sekarang: ${remote.status}`);
+                pushSystemNotif(`Status Pesanan ${h.code}`, `Pesanan Anda sekarang: ${remote.status}`, useVoiceAlarm);
                 const dot = document.getElementById('pelNotifDot');
                 if (dot) dot.classList.remove('hidden');
                 changed = true;
@@ -2464,6 +2465,10 @@ document.querySelectorAll('img[data-asset]').forEach(img => {
       function _unlockK3bVoice() {
         if (_k3bVoiceUnlocked) return;
         _k3bVoiceUnlocked = true;
+        try {
+          if (!_hbCtx) _hbCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (_hbCtx.state === 'suspended') _hbCtx.resume();
+        } catch (e) {}
         Object.values(_k3bVoicePlayers).forEach(a => {
           try {
             a.muted = true;
